@@ -175,9 +175,20 @@
 </div>
 
 <script>
+(function () {
+  // Evita redeclaração de variáveis e inicialização duplicada caso o site
+  // injete ou execute este bloco mais de uma vez.
+  if (window.__theozinhoAdminInitialized) return;
+  window.__theozinhoAdminInitialized = true;
+
   const SUPABASE_URL = "https://innvwcztefghqgaxgrgr.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZG4kfedxWgP9dc19KqRFIw_Vnyx4cnL";
   const TABLE = "rsvps";
+  if (!window.supabase?.createClient) {
+    document.getElementById("connectionStatus").textContent = "Não foi possível carregar o Supabase. Atualize a página.";
+    console.error("Biblioteca Supabase não carregada.");
+    return;
+  }
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
   let guests = [], realtimeChannel = null;
   const giftNames = {roupa:"Roupa", brinquedo:"Brinquedo", outro:"Outro", pix:"Pix"};
@@ -197,7 +208,12 @@
   document.getElementById("searchInput").addEventListener("input",renderGuests);document.getElementById("statusFilter").addEventListener("change",renderGuests);document.getElementById("giftFilter").addEventListener("change",renderGuests);
   document.getElementById("closeModal").addEventListener("click",()=>document.getElementById("detailModal").classList.remove("show"));document.getElementById("detailModal").addEventListener("click",e=>{if(e.target.id==="detailModal")e.currentTarget.classList.remove("show")});
   document.getElementById("exportBtn").addEventListener("click",()=>{const headers=["Nome","Telefone","Presenca","Acompanhantes","Presente","Observacoes"],lines=guests.map(g=>[g.name,g.phone,statusNames[g.status]||g.status,g.companions,giftNames[g.gift]||g.gift,g.notes].map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(";"));const blob=new Blob(["\uFEFF"+[headers.join(";"),...lines].join("\n")],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="lista-convidados-theozinho.csv";a.click();URL.revokeObjectURL(url)});
-  startPanel();
+  startPanel().catch(error => {
+    console.error("Falha ao iniciar o painel:", error);
+    document.getElementById("connectionStatus").textContent =
+      "Erro ao iniciar o painel: " + (error?.message || "verifique o console");
+  });
+})();
 </script>
 </body>
 </html>
